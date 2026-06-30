@@ -1,0 +1,19 @@
+# Target AWS Region
+aws_region = "us-east-1"
+
+# Environment Identifier
+environment = "dev"
+
+# Network Configurations
+vpc_cidr            = "10.0.0.0/16"
+public_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24"]
+availability_zones  = ["us-east-1a", "us-east-1b"]
+
+# VM Remote Access (restrict in production to your home/corporate IP range)
+allowed_ssh_cidr = ["0.0.0.0/0"]
+
+# EC2 VM Sizing (Free Tier eligible when utilizing t2.micro depending on account region)
+instance_type = "t3.micro"
+
+# Key Pair Name configured on AWS Dashboard
+key_name = "orderflow-key"

@@ -1,0 +1,33 @@
+{
+  "name": "@orderflow/root",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=packages/common && npm run build --workspaces --if-present",
+    "lint": "eslint \"apps/**/*.ts\" \"packages/**/*.ts\" --max-warnings=0",
+    "test": "jest --passWithNoTests",
+    "start:dev:gateway": "npm run start:dev --workspace=apps/api-gateway",
+    "start:dev:auth": "npm run start:dev --workspace=apps/auth-service",
+    "start:dev:catalog": "npm run start:dev --workspace=apps/catalog-service",
+    "start:dev:inventory": "npm run start:dev --workspace=apps/inventory-service",
+    "start:dev:order": "npm run start:dev --workspace=apps/order-service",
+    "start:dev:payment": "npm run start:dev --workspace=apps/payment-service",
+    "start:dev:notification": "npm run start:dev --workspace=apps/notification-service",
+    "start:dev:all": "concurrently \"npm run start:dev:gateway\" \"npm run start:dev:auth\" \"npm run start:dev:catalog\" \"npm run start:dev:inventory\" \"npm run start:dev:order\" \"npm run start:dev:payment\" \"npm run start:dev:notification\""
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.12",
+    "@types/node": "^20.11.24",
+    "@typescript-eslint/eslint-plugin": "^6.21.0",
+    "@typescript-eslint/parser": "^6.21.0",
+    "concurrently": "^8.2.2",
+    "eslint": "^8.56.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.2",
+    "typescript": "^5.3.3"
+  }
+}

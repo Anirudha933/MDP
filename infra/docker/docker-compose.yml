@@ -1,0 +1,259 @@
+version: '3.8'
+
+services:
+  # ==========================================
+  # Database Service
+  # ==========================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: orderflow-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Mount the schema creation SQL file to automatically initialize all 6 databases on startup
+      - ../../schema.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - orderflow-network
+
+  # ==========================================
+  # Message Broker Service
+  # ==========================================
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: orderflow-rabbitmq
+    ports:
+      - "5672:5672"     # AMQP protocol port
+      - "15672:15672"   # Management UI port
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - orderflow-network
+
+  # ==========================================
+  # Microservices
+  # ==========================================
+
+  auth-service:
+    build:
+      context: ../../
+      dockerfile: apps/auth-service/Dockerfile
+    container_name: orderflow-auth-service
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: orderflow-cloud-super-secret-key-change-in-production-12345
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/orderflow_auth
+      RABBITMQ_URL: amqp://rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - orderflow-network
+
+  catalog-service:
+    build:
+      context: ../../
+      dockerfile: apps/catalog-service/Dockerfile
+    container_name: orderflow-catalog-service
+    ports:
+      - "3002:3002"
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: orderflow-cloud-super-secret-key-change-in-production-12345
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/orderflow_catalog
+      RABBITMQ_URL: amqp://rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - orderflow-network
+
+  inventory-service:
+    build:
+      context: ../../
+      dockerfile: apps/inventory-service/Dockerfile
+    container_name: orderflow-inventory-service
+    ports:
+      - "3003:3003"
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: orderflow-cloud-super-secret-key-change-in-production-12345
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/orderflow_inventory
+      RABBITMQ_URL: amqp://rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - orderflow-network
+
+  order-service:
+    build:
+      context: ../../
+      dockerfile: apps/order-service/Dockerfile
+    container_name: orderflow-order-service
+    ports:
+      - "3004:3004"
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: orderflow-cloud-super-secret-key-change-in-production-12345
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/orderflow_order
+      RABBITMQ_URL: amqp://rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3004/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - orderflow-network
+
+  payment-service:
+    build:
+      context: ../../
+      dockerfile: apps/payment-service/Dockerfile
+    container_name: orderflow-payment-service
+    ports:
+      - "3005:3005"
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: orderflow-cloud-super-secret-key-change-in-production-12345
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/orderflow_payment
+      RABBITMQ_URL: amqp://rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3005/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - orderflow-network
+
+  notification-service:
+    build:
+      context: ../../
+      dockerfile: apps/notification-service/Dockerfile
+    container_name: orderflow-notification-service
+    ports:
+      - "3006:3006"
+    environment:
+      NODE_ENV: production
+      JWT_SECRET: orderflow-cloud-super-secret-key-change-in-production-12345
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/orderflow_notification
+      RABBITMQ_URL: amqp://rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3006/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - orderflow-network
+
+  # ==========================================
+  # API Gateway Service
+  # ==========================================
+  api-gateway:
+    build:
+      context: ../../
+      dockerfile: apps/api-gateway/Dockerfile
+    container_name: orderflow-api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:3001
+      CATALOG_SERVICE_URL: http://catalog-service:3002
+      INVENTORY_SERVICE_URL: http://inventory-service:3003
+      ORDER_SERVICE_URL: http://order-service:3004
+      PAYMENT_SERVICE_URL: http://payment-service:3005
+      NOTIFICATION_SERVICE_URL: http://notification-service:3006
+    depends_on:
+      auth-service:
+        condition: service_started
+      catalog-service:
+        condition: service_started
+      inventory-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - orderflow-network
+
+# ==========================================
+# Network and Volume Declarations
+# ==========================================
+networks:
+  orderflow-network:
+    name: orderflow-network
+    driver: bridge
+
+volumes:
+  postgres_data:
+    name: orderflow_postgres_data
+  rabbitmq_data:
+    name: orderflow_rabbitmq_data

@@ -1,0 +1,8 @@
+# Local PostgreSQL superuser credentials
+postgres_user     = "postgres"
+postgres_password = "postgres"
+
+# Host port mappings
+postgres_port      = 5432
+rabbitmq_port      = 5672
+rabbitmq_mgmt_port = 15672

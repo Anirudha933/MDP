@@ -1,0 +1,52 @@
+name: Deploy (Placeholder)
+
+# This workflow acts as a manual placeholder and documentation reference.
+# Local deployments (e.g., to Kind or Minikube) remain manual from the developer machine.
+# To deploy to a remote cloud Kubernetes cluster in the future:
+# 1. Store your cluster access credentials as a GitHub Secret (e.g., KUBECONFIG).
+# 2. Trigger this workflow manually or automate it to run following successful image builds.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target Environment (Future Use)'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      tag:
+        description: 'Docker tag to deploy'
+        required: true
+        default: 'latest'
+
+jobs:
+  explain-deployment:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Display Deployment Guide Reference
+        run: |
+          echo "=== ORDERFLOW CLOUD CD WORKFLOW ==="
+          echo "Status: Active Placeholder"
+          echo ""
+          echo "How this workflow is structured for future production use:"
+          echo "1. Active local Kubernetes (Kind/Minikube) cluster deployment remains manual."
+          echo "   Developers should run 'infra/kubernetes/deploy.ps1' or apply manually."
+          echo ""
+          echo "2. Remote cloud clusters (optional targets like DigitalOcean, AWS EKS, GCP GKE, Azure AKS):"
+          echo "   - Require setting the 'KUBECONFIG' secret in GitHub Repository Secrets."
+          echo "   - The deploy steps would authenticate with the cluster using the kubeconfig:"
+          echo "       uses: azure/k8s-set-context@v3"
+          echo "       with:"
+          echo "         kubeconfig: \${{ secrets.KUBECONFIG }}"
+          echo "   - Then, replace image tags in manifests and apply:"
+          echo "       run: |"
+          echo "         kubectl set image deployment/api-gateway api-gateway=ghcr.io/owner/repo/orderflow-api-gateway:\${{ github.event.inputs.tag }} -n orderflow"
+          echo "         # repeat for other services, or run Helm upgrade"
+          echo ""
+          echo "==================================="

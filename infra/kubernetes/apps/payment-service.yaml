@@ -1,0 +1,84 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-service
+  namespace: orderflow
+spec:
+  ports:
+    - port: 3005
+      targetPort: 3005
+  selector:
+    app: payment-service
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+  namespace: orderflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+    spec:
+      containers:
+        - name: payment-service
+          image: orderflow-payment-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3005
+              name: http
+          env:
+            - name: NODE_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: orderflow-config
+                  key: NODE_ENV
+            - name: PORT
+              value: "3005"
+            - name: RABBITMQ_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: orderflow-config
+                  key: RABBITMQ_URL
+            - name: TYPEORM_SYNCHRONIZE
+              valueFrom:
+                configMapKeyRef:
+                  name: orderflow-config
+                  key: TYPEORM_SYNCHRONIZE
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: orderflow-secrets
+                  key: jwt-secret
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: orderflow-secrets
+                  key: payment-database-url
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3005
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3005
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3

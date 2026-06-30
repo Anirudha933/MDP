@@ -1,0 +1,14 @@
+# Keep build context lightweight and avoid cache invalidation
+node_modules
+**/node_modules
+dist
+**/dist
+npm-debug.log
+.git
+.github
+docs
+infra
+*.md
+.env
+.env.*
+!.env.docker.example
